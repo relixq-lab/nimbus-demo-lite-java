@@ -1,0 +1,53 @@
+#cloud-config
+# nimbus-demo-lite Azure host bootstrap (Java 21). All data on this host is SYNTHETIC.
+write_files:
+  - path: /opt/nimbus/payment-api/pom.xml
+    encoding: gz+b64
+    permissions: "0644"
+    content: ${payment_pom}
+  - path: /opt/nimbus/payment-api/src/main/java/com/nimbus/payment/PaymentApiApplication.java
+    encoding: gz+b64
+    permissions: "0644"
+    content: ${payment_app_java}
+  - path: /opt/nimbus/payment-api/src/main/java/com/nimbus/payment/ModernTlsServer.java
+    encoding: gz+b64
+    permissions: "0644"
+    content: ${payment_tls_java}
+  - path: /opt/nimbus/payment-api/nginx-modern.conf
+    encoding: gz+b64
+    permissions: "0644"
+    content: ${nginx_modern}
+  - path: /opt/nimbus/legacy-core/pom.xml
+    encoding: gz+b64
+    permissions: "0644"
+    content: ${legacy_pom}
+  - path: /opt/nimbus/legacy-core/src/main/java/com/nimbus/legacy/LegacyClient.java
+    encoding: gz+b64
+    permissions: "0644"
+    content: ${legacy_client_java}
+  - path: /opt/nimbus/legacy-core/src/main/java/com/nimbus/legacy/LegacyDatabaseSeeder.java
+    encoding: gz+b64
+    permissions: "0644"
+    content: ${legacy_seeder_java}
+  - path: /opt/nimbus/legacy-core/src/main/java/com/nimbus/legacy/LegacyTlsServer.java
+    encoding: gz+b64
+    permissions: "0644"
+    content: ${legacy_server_java}
+  - path: /opt/nimbus/legacy-core/nginx-legacy.conf
+    encoding: gz+b64
+    permissions: "0644"
+    content: ${nginx_legacy}
+  - path: /opt/nimbus/mysql/seed.sql
+    encoding: gz+b64
+    permissions: "0644"
+    content: ${mysql_seed}
+  - path: /opt/nimbus/docker-compose.yml
+    encoding: gz+b64
+    permissions: "0600"
+    content: ${docker_compose}
+  - path: /opt/nimbus/bootstrap.sh
+    encoding: gz+b64
+    permissions: "0755"
+    content: ${bootstrap}
+runcmd:
+  - [bash, /opt/nimbus/bootstrap.sh]

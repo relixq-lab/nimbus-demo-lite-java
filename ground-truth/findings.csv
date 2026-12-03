@@ -1,0 +1,33 @@
+id,resource,terraform_or_file,layer,algorithm_or_protocol,posture,severity,category,notes
+GT-01,Key Vault key <prefix>-data,infra/kms.tf azurerm_key_vault_key.data,cloud-kms,RSA-HSM 2048 with rotation policy,modern,info,crypto-inventory,Encrypts Key Vault storage & keys
+GT-02,Key Vault key <prefix>-partner-rsa2048,infra/kms.tf azurerm_key_vault_key.partner_signing,cloud-kms,RSA-2048 SIGN_VERIFY,quantum-vulnerable,medium,pqc-migration,Partner signing; RSA is broken by CRQC
+GT-03,Key Vault key <prefix>-token-p256,infra/kms.tf azurerm_key_vault_key.token_signing,cloud-kms,ECC NIST P-256 SIGN_VERIFY (ES256),quantum-vulnerable,medium,pqc-migration,Used by payment-api for token signing
+GT-04,Key Vault key <prefix>-pq-hsm,infra/kms.tf azurerm_key_vault_key.pq_signing,cloud-kms,oct-HSM 256-bit (AES-KW PQC preview),post-quantum,info,crypto-inventory,PQ_KEY_TYPE can switch to RSA-HSM or EC-HSM
+GT-05,Key Vault secret postgres-master,infra/secrets.tf,cloud-secrets,Key Vault Premium HSM-backed secret,modern,info,secrets-inventory,PostgreSQL Flexible Server credentials
+GT-06,Key Vault secret webhooks-hmac,infra/secrets.tf,cloud-secrets,HMAC-SHA256 shared secret,modern,info,secrets-inventory,Partner webhook signing secret; no rotation configured
+GT-07,Key Vault secret acquirer-api-key,infra/secrets.tf,cloud-secrets,API key (Key Vault Secret),modern,low,secrets-inventory,No rotation configured
+GT-08,Key Vault secret partner-config,infra/secrets.tf,cloud-secrets,JSON Secret (Key Vault),modern,info,secrets-inventory,References RSA-2048 signing key
+GT-09,PostgreSQL Flexible Server <prefix>-ledger,infra/data.tf,cloud-data,PostgreSQL 16; require_secure_transport=on,modern,info,data-at-rest,Private VNet delegated; TLS enforced in transit
+GT-10,Storage Account st<prefix><suffix> blob container,infra/data.tf,cloud-data,Microsoft-managed AES-256; public access disabled,modern,info,data-at-rest,Contains synthetic settlement CSV
+GT-11,Storage Table paymenttokens,infra/data.tf,cloud-data,Azure Table Storage (AES-256),modern,info,data-at-rest,Stores payment tokens and webhook events
+GT-12,Managed Identity <prefix>-workload-id,infra/identity.tf,cloud-identity,User-Assigned Managed Identity + RBAC,modern,info,identity,Passwordless Key Vault and Storage access
+GT-13,Azure Front Door <prefix>-afd,infra/edge.tf,cloud-edge,Default *.azurefd.net cert; HTTPS redirect enabled,modern,info,edge-tls,Front Door standard managed TLS
+GT-14,Azure Front Door -> Linux VM origin,infra/edge.tf,cloud-edge,HTTP-only forwarding_protocol on :8080,legacy,medium,plaintext-in-transit,Origin locked to AzureFrontDoor.Backend service tag
+GT-15,Azure Function App <prefix>-func webhook-receiver,infra/serverless.tf,cloud-serverless,HTTPS-only + HMAC-SHA256 request signing,modern,info,crypto-inventory,POST /api/webhooks/partner (Java 21)
+GT-16,Azure Function App <prefix>-func quick-export,infra/serverless.tf,cloud-serverless,AuthorizationLevel.ANONYMOUS HTTP trigger,legacy,high,unauthenticated-endpoint,Publicly invokable; synthetic merchant data
+GT-17,Managed Disk <prefix>-legacy-data (20 GB),infra/compute.tf,cloud-compute,No CMK / encryption_at_host disabled,legacy,high,data-at-rest,Acquired-bank disk mounted at /data/legacy
+GT-18,Linux VM custom_data,infra/compute.tf + templates/docker-compose.yml.tftpl,cloud-compute,MySQL root password in plaintext custom_data,legacy,high,hardcoded-secret,Readable via VM instance metadata/customData
+GT-19,Host :443 modern-tls (nginx 1.27),apps/payment-api/nginx-modern.conf,runtime-tls,TLS 1.3 only; ECDSA P-256 / SHA-256 self-signed cert; X25519,modern,low,crypto-inventory,Self-signed cert (demo); classical key exchange (no hybrid PQ KEM)
+GT-20,Host :8443 legacy-core (nginx 1.14 / OpenSSL 1.1.0),apps/legacy-core/nginx-legacy.conf,runtime-tls,TLS 1.0/1.1; DES-CBC3-SHA; AES-CBC-SHA; no forward secrecy,legacy,critical,weak-tls,SWEET32 / BEAST exposure
+GT-21,Host :8443 legacy certificate,infra/templates/bootstrap.sh.tftpl,runtime-cert,RSA-1024 / SHA-1 self-signed; 10-year validity,legacy,critical,weak-certificate,Generated at boot
+GT-22,Host :3306 legacy-mysql (MySQL 5.7),infra/network.tf + docker-compose,runtime-db,Exposed to ALLOWED_CIDR; MySQL 5.7 EOL,legacy,high,exposed-service,Only when ENABLE_LEGACY_EXPOSURE=true
+GT-23,corebank.accounts.pin_md5,apps/legacy-core/src/main/java/com/nimbus/legacy/LegacyDatabaseSeeder.java,data,MD5-hashed PINs,legacy,high,weak-hash,Synthetic rows
+GT-24,corebank.card_vault.pan_3des,apps/legacy-core/src/main/java/com/nimbus/legacy/LegacyDatabaseSeeder.java,data,3DES-encrypted PAN column,legacy,high,weak-cipher,Synthetic rows
+GT-25,LegacyClient.recordChecksum,apps/legacy-core/src/main/java/com/nimbus/legacy/LegacyClient.java,code,MD5,legacy,high,weak-hash,MessageDigest.getInstance("MD5")
+GT-26,LegacyClient.batchFingerprint,apps/legacy-core/src/main/java/com/nimbus/legacy/LegacyClient.java,code,SHA-1,legacy,medium,weak-hash,MessageDigest.getInstance("SHA-1")
+GT-27,LegacyClient.legacyTlsContext,apps/legacy-core/src/main/java/com/nimbus/legacy/LegacyClient.java,code,TLSv1 client; trust-all TrustManager; DES-CBC3-SHA,legacy,critical,weak-tls,Verification disabled
+GT-28,LegacyClient.KEYSTORE_PASSWORD,apps/legacy-core/src/main/java/com/nimbus/legacy/LegacyClient.java,code,Hardcoded keystore password,legacy,high,hardcoded-secret,Synthetic value
+GT-29,PaymentApiApplication.checkout,apps/payment-api/src/main/java/com/nimbus/payment/PaymentApiApplication.java,code,SHA-256 + HMAC-SHA256 + Key Vault ES256 (P-256),modern,info,crypto-inventory,ECDSA is quantum-vulnerable (pairs with GT-03)
+GT-30,WebhookReceiverFunction.run,apps/webhooks/src/main/java/com/nimbus/webhooks/WebhookReceiverFunction.java,code,HMAC-SHA256 with constant-time compare,modern,info,crypto-inventory,Secret from Azure Key Vault
+GT-31,QuickExportFunction.run,apps/webhooks/src/main/java/com/nimbus/webhooks/QuickExportFunction.java,code,AuthorizationLevel.ANONYMOUS (served via GT-16),legacy,high,unauthenticated-endpoint,Synthetic data only
+GT-32,Linux VM OS disk,infra/compute.tf,cloud-compute,Platform-managed AES-256 encryption,modern,info,data-at-rest,Contrast with GT-17

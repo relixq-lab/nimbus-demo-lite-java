@@ -1,0 +1,12 @@
+# Optional Azure Storage remote state. To use it:
+#   1. Create an Azure Storage Account and container in your demo subscription.
+#   2. Replace the contents of backend.tf with this block.
+#   3. Create a backend config file (e.g. C:\nimbus-secure\backend.hcl):
+#        resource_group_name  = "rg-tfstate"
+#        storage_account_name = "sttfstatedemo123"
+#        container_name       = "tfstate"
+#        key                  = "nimbus-demo-lite-azure.tfstate"
+#   4. Set TF_BACKEND_CONFIG to that file in deploy.env and re-run deploy.
+terraform {
+  backend "azurerm" {}
+}
