@@ -41,7 +41,7 @@ variable "unique_suffix" {
 variable "vm_size" {
   description = "Azure Linux VM size for the single demo host."
   type        = string
-  default     = "Standard_B2s"
+  default     = "Standard_B2ps_v2"
 }
 
 variable "db_sku_name" {
